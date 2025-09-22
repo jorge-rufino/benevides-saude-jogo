@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Benevides Saúde o Jogo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background: linear-gradient(135deg, #e0f2f1 0%, #b2dfdb 100%);
+        }
+        .bg-card {
+            background-color: #ffffff;
+            border: 1px solid #e0f0e0;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        .btn {
+            background-color: #2c7744;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            font-weight: bold;
+            text-transform: uppercase;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .btn-letter {
+            width: 2rem;
+            height: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #2c7744;
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 0.5rem;
+            transition: transform 0.1s, background-color 0.1s;
+        }
+        .btn-letter:hover:not(:disabled) {
+            transform: translateY(-1px);
+            background-color: #1f5f34;
+        }
+        .btn-letter:disabled {
+            background-color: #a0a0a0;
+            cursor: not-allowed;
+        }
+        .wrong-guess-path {
+            stroke: #d32f2f;
+            stroke-width: 4;
+            stroke-linecap: round;
+        }
+        .correct-guess-path {
+            stroke: #4caf50;
+            stroke-width: 4;
+            stroke-linecap: round;
+        }
+        .heart-icon {
+            fill: #d32f2f;
+            animation: pulse 1.5s infinite;
+        }
+        .heart-jump {
+            animation: jump-heart 0.5s ease-in-out;
+        }
+        .heart-shake {
+            animation: shake-heart 0.5s ease-in-out;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        @keyframes jump-heart {
+            0%, 100% { transform: translateY(0) scale(1.2); }
+            50% { transform: translateY(-10px) scale(1.5); }
+        }
+        @keyframes shake-heart {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+        .word-letter {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2c7744;
+            margin: 0 0.25rem;
+            min-width: 1.5rem;
+            text-align: center;
+        }
+        .word-space {
+            margin: 0 0.5rem;
+            min-width: 1rem;
+        }
+        .letter-hint {
+            color: #616161;
+        }
+        .game-message-win {
+            color: #2c7744;
+            font-weight: bold;
+        }
+        .game-message-lose {
+            color: #d32f2f;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between min-h-screen p-4 sm:p-6 md:p-8">
+
+    <!-- Tela Inicial -->
+    <div id="start-screen" class="flex flex-col items-center justify-center text-center p-6 bg-card rounded-3xl w-full max-w-sm md:max-w-md lg:max-w-lg">
+        <h1 class="text-3xl sm:text-4xl font-bold text-teal-800 mb-2">Benevides Saúde</h1>
+        <h2 class="text-3xl sm:text-4xl font-bold text-teal-800 mb-8">O Jogo</h2>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-24 h-24 mb-6 heart-icon">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <button id="start-button" class="btn mt-4">Começar o Jogo</button>
+    </div>
+
+    <!-- Tela do Jogo -->
+    <div id="game-screen" class="hidden flex-col items-center w-full max-w-sm md:max-w-md lg:max-w-lg mb-4">
+        <div class="w-full flex justify-between items-center mb-4 text-sm font-semibold text-gray-700">
+            <div id="current-score-display" class="bg-blue-200 px-3 py-1 rounded-full text-blue-800">
+                Pontuação: 0
+            </div>
+            <div id="high-score-display" class="bg-green-200 px-3 py-1 rounded-full text-green-800">
+                Melhor Pontuação: 0
+            </div>
+            <button id="back-button" class="bg-red-500 text-white p-2 rounded-full shadow-md hover:bg-red-600 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+                    <path d="M10.875 18.075L4.875 12L10.875 5.925L12.3 7.35L8.7 10.95H19.5V13.05H8.7L12.3 16.65L10.875 18.075Z"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="bg-card p-6 rounded-3xl w-full mb-4 flex flex-col items-center">
+            <!-- Dica para a palavra -->
+            <p id="hint-display" class="letter-hint text-sm text-center mb-4"></p>
+            
+            <div class="flex items-center justify-center space-x-6 w-full max-w-xs md:max-w-md lg:max-w-lg mb-4">
+                <!-- Desenho da Forca -->
+                <svg id="hangman-svg" class="w-24 h-24 md:w-32 md:h-32" viewBox="0 0 100 100">
+                    <!-- Forca -->
+                    <path id="gallows-base" d="M 10 90 H 90" stroke="#606060" stroke-width="4" stroke-linecap="round" />
+                    <path id="gallows-upright" d="M 20 90 V 10" stroke="#606060" stroke-width="4" stroke-linecap="round" />
+                    <path id="gallows-top" d="M 20 10 H 60" stroke="#606060" stroke-width="4" stroke-linecap="round" />
+                    <path id="gallows-rope" d="M 60 10 V 25" stroke="#606060" stroke-width="4" stroke-linecap="round" />
+                    <!-- Boneco (partes escondidas inicialmente) -->
+                    <circle id="hangman-head" cx="60" cy="35" r="10" stroke="#d32f2f" stroke-width="4" fill="none" class="hidden wrong-guess-path" />
+                    <line id="hangman-body" x1="60" y1="45" x2="60" y2="65" class="hidden wrong-guess-path" />
+                    <line id="hangman-arm-left" x1="60" y1="50" x2="50" y2="58" class="hidden wrong-guess-path" />
+                    <line id="hangman-arm-right" x1="60" y1="50" x2="70" y2="58" class="hidden wrong-guess-path" />
+                    <line id="hangman-leg-left" x1="60" y1="65" x2="55" y2="78" class="hidden wrong-guess-path" />
+                    <line id="hangman-leg-right" x1="60" y1="65" x2="65" y2="78" class="hidden wrong-guess-path" />
+                </svg>
+                <!-- Coração animado -->
+                <span id="heart-anim" class="text-4xl">😍</span>
+            </div>
+
+            <!-- Palavra e Frases Educativas/Curiosidades -->
+            <div id="word-display" class="flex justify-center mb-4 mt-6"></div>
+            <p id="trivia-display" class="text-xs text-center text-green-700 mb-4 font-semibold"></p>
+            <p id="game-message" class="text-xl font-bold mt-4 text-center"></p>
+        </div>
+
+        <!-- Teclado de Letras -->
+        <div id="keyboard" class="grid grid-cols-7 gap-2 p-4 bg-card rounded-3xl w-full max-w-lg mb-4"></div>
+        
+        <!-- Letras já escolhidas -->
+        <div id="used-letters-container" class="w-full text-center mt-2 p-2 rounded-2xl bg-gray-100 hidden">
+            <p class="text-sm text-gray-600">Letras já escolhidas:</p>
+            <div id="used-letters-display" class="flex flex-wrap justify-center gap-2 mt-2 text-sm font-semibold text-gray-500"></div>
+        </div>
+        
+        <button id="play-again-button" class="btn mt-4 hidden">Jogar de Novo</button>
+        <button id="next-phase-button" class="btn mt-4 hidden">Próxima Fase</button>
+    </div>
+
+    <!-- Mensagem de rodapé -->
+    <footer id="footer" class="text-center text-gray-600 text-xs mt-auto p-4">
+        Criado por Efrain Alcolumbre Coordenador de DCNT da Secretaria de saúde de Benevides.
+    </footer>
+
+    <!-- Tone.js para som -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        // Use `Tone.js` for sound effects.
+        const correctSynth = new Tone.Synth().toDestination();
+        const wrongSynth = new Tone.MembraneSynth().toDestination();
+        const winSynth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: "triangle" },
+            envelope: {
+                attack: 0.01,
+                decay: 0.3,
+                sustain: 0.1,
+                release: 0.5
+            }
+        }).toDestination();
+
+        // Expanded list of words and clearer hints related to hypertension and diabetes
+        const words = [
+            { word: "HIPERTENSAO", hint: "Condição de saúde em que a pressão arterial é consistentemente alta. Conhecida como 'pressão alta'. O controle é essencial para evitar complicações, e as unidades de saúde de Benevides estão equipadas para o monitoramento e atendimento." },
+            { word: "INSULINA", hint: "Hormônio produzido pelo pâncreas que ajuda a glicose a entrar nas células para ser usada como energia. No diabetes, a falta ou o uso ineficaz deste hormônio é um problema. As unidades de saúde de Benevides fornecem este e outros medicamentos para diabetes." },
+            { word: "DIABETES", hint: "Doença crônica que afeta a forma como o corpo processa a glicose no sangue. O diagnóstico e o tratamento precoce são essenciais para evitar problemas futuros. Visite as unidades de saúde de Benevides para mais informações." },
+            { word: "GLICEMIA", hint: "O nível de açúcar no sangue. O monitoramento regular é fundamental para quem tem diabetes ou pré-diabetes. As unidades de saúde de Benevides estão equipadas para realizar este exame." },
+            { word: "MEDICACAO", hint: "Fundamental para o controle de doenças crônicas como hipertensão e diabetes. É importante tomar os medicamentos corretamente. As unidades de saúde de Benevides estão equipadas para a dispensação e orientação sobre o uso." },
+            { word: "ALIMENTACAO", hint: "O tipo de dieta que você segue, crucial para prevenir e gerenciar doenças como hipertensão e diabetes. Uma dieta saudável pode reduzir a necessidade de medicamentos. Procure orientação nas unidades de saúde de Benevides." },
+            { word: "EXERCICIO", hint: "Atividade física regular que ajuda a controlar a glicose e a pressão arterial, além de promover a saúde geral. As unidades de saúde de Benevides podem orientar sobre a prática segura de exercícios para sua condição." },
+            { word: "TABAGISMO", hint: "É o ato de fumar, um dos maiores fatores de risco para doenças do coração e pulmões, além de câncer. Deixar de fumar é o melhor investimento na sua saúde. As unidades de saúde de Benevides oferecem programas de cessação do tabagismo." },
+            { word: "NICOTINA", hint: "A substância presente no cigarro que causa dependência. O vício em nicotina é uma doença, mas tem tratamento. As unidades de saúde de Benevides estão equipadas para ajudar a combater este vício." },
+            { word: "CANCER", hint: "Uma doença grave relacionada a diversos fatores, incluindo o tabagismo. A prevenção e o diagnóstico precoce são as melhores estratégias. As unidades de saúde de Benevides estão equipadas para o diagnóstico e tratamento inicial." },
+            { word: "TUBERCULOSE", hint: "Doença infecciosa que afeta principalmente os pulmões, causada por uma bactéria. A tosse persistente é um sintoma importante. O diagnóstico e tratamento são gratuitos no SUS. Procure as unidades de saúde de Benevides." },
+            { word: "TOSSE", hint: "Um sintoma comum da tuberculose. Se durar por mais de três semanas, procure uma unidade de saúde de Benevides para investigação. A tosse persistente não é normal." },
+            { word: "BCG", hint: "Uma vacina muito importante, aplicada em crianças para prevenir as formas graves da tuberculose. As unidades de saúde de Benevides oferecem esta e outras vacinas de forma gratuita." },
+            { word: "HANSENIASE", hint: "Uma doença crônica e infecciosa que afeta a pele e os nervos. É curável, mas o tratamento deve ser feito cedo para evitar sequelas. As unidades de saúde de Benevides realizam o diagnóstico e o tratamento." },
+            { word: "MANCHAS", hint: "Um dos primeiros sintomas da hanseníase, que podem ser de cor diferente da pele e ter perda de sensibilidade. Se notar algo parecido, procure as unidades de saúde de Benevides." },
+            { word: "VACINA", hint: "Prepara o corpo para combater doenças, protegendo a sua saúde e a da comunidade. Vacinar-se é um ato de responsabilidade social. As unidades de saúde de Benevides estão equipadas para o atendimento." },
+            { word: "IMUNIDADE", hint: "A capacidade do corpo de se defender contra doenças. A vacinação fortalece esta defesa. As unidades de saúde de Benevides estão prontas para te imunizar." },
+            { word: "PREVENCAO", hint: "O conjunto de ações tomadas para evitar que uma doença se desenvolva. As vacinas e um estilo de vida saudável são exemplos de prevenção. Nas unidades de saúde de Benevides, você encontra todas as informações e recursos para a prevenção." },
+            { word: "SAUDE", hint: "Estado de completo bem-estar físico, mental e social. É o nosso maior bem, e o cuidado deve ser contínuo. As unidades de saúde de Benevides trabalham todos os dias para o seu bem-estar." },
+            { word: "OBESIDADE", hint: "O acúmulo excessivo de gordura no corpo, um fator de risco para diversas doenças, incluindo hipertensão e diabetes. O combate à obesidade é fundamental, e você pode buscar orientação nas unidades de saúde de Benevides." },
+            { word: "SEDENTARISMO", hint: "Falta de atividade física regular. Um estilo de vida sedentário aumenta o risco de doenças crônicas. As unidades de saúde de Benevides podem te ajudar a planejar uma rotina de exercícios." },
+            { word: "COLESTEROL", hint: "Substância gordurosa que, em excesso, aumenta os riscos de doenças do coração. O controle dos níveis de colesterol é importante. As unidades de saúde de Benevides estão equipadas para realizar o exame de sangue e monitorar seus níveis." },
+            { word: "TRATAMENTO", hint: "O conjunto de ações ou medicamentos usados para curar ou controlar uma doença. Seguir o tratamento corretamente é crucial. As unidades de saúde de Benevides estão equipadas para o tratamento de diversas doenças." },
+            { word: "DIAGNOSTICO", hint: "A identificação de uma doença através de exames. Um diagnóstico precoce aumenta as chances de sucesso no tratamento. As unidades de saúde de Benevides realizam exames e procedimentos diagnósticos." },
+            { word: "HEREDITARIEDADE", hint: "A transmissão de características dos pais para os filhos. Algumas doenças, como o diabetes, podem ter um componente hereditário. Conhecer o histórico familiar é importante, e as unidades de saúde de Benevides oferecem acompanhamento." },
+            { word: "GLUCOMETRO", hint: "Dispositivo usado para medir o nível de glicose no sangue em casa. Seu uso é vital para o controle diário do diabetes. As unidades de saúde de Benevides podem orientar sobre como usar este aparelho corretamente." },
+            { word: "ESTRESSE", hint: "Pode elevar temporariamente a pressão arterial e afetar o controle do açúcar no sangue. Gerenciar o estresse é uma parte importante da saúde geral. As unidades de saúde de Benevides oferecem programas de bem-estar para a comunidade." },
+            { word: "AVC", hint: "A sigla para Acidente Vascular Cerebral, também conhecido como derrame. É uma complicação séria da hipertensão. O controle da pressão arterial é a melhor prevenção, e você pode buscar ajuda nas unidades de saúde de Benevides." },
+            { word: "INFLUENZA", hint: "O nome científico da gripe. A vacinação anual contra a influenza é essencial para prevenir esta doença, especialmente em grupos de risco. As unidades de saúde de Benevides oferecem esta vacina." },
+            { word: "HEPATITE", hint: "Doença que causa inflamação no fígado. Existem vacinas que previnem alguns tipos, como a Hepatite B. As unidades de saúde de Benevides estão preparadas para a imunização contra a hepatite." },
+            { word: "SARAMPO", hint: "Uma doença viral altamente contagiosa, que pode ter complicações sérias, mas é facilmente prevenida com vacinação. As unidades de saúde de Benevides oferecem a vacina contra o sarampo de forma gratuita." },
+            { word: "POLIOMIELITE", hint: "Uma doença viral grave que pode causar paralisia, mas foi praticamente erradicada com a vacinação em massa. A vacina é fundamental para evitar o retorno da doença. As unidades de saúde de Benevides oferecem esta vacina." },
+            { word: "DENGUE", hint: "Doença viral transmitida por mosquitos. A prevenção é a melhor forma de combate, evitando o acúmulo de água parada. As unidades de saúde de Benevides atuam na prevenção e tratamento desta doença." },
+            { word: "CHIKUNGUNYA", hint: "Doença transmitida pelo mesmo mosquito da dengue. Seus sintomas incluem febre e dor nas articulações. A melhor prevenção é eliminar os focos do mosquito. As unidades de saúde de Benevides estão prontas para te atender." },
+            { word: "ZIKA", hint: "Doença viral transmitida por mosquitos. Causa febre, dor nas articulações e, em gestantes, pode causar microcefalia no bebê. A prevenção é o combate ao mosquito. As unidades de saúde de Benevides oferecem atendimento para esta e outras arboviroses." },
+            { word: "MENINGITE", hint: "Uma inflamação das membranas que envolvem o cérebro e a medula espinhal, que pode ser causada por vírus ou bactérias. Existem vacinas que protegem contra os tipos mais graves. As unidades de saúde de Benevides oferecem a vacina contra a meningite." },
+            { word: "PNEUMONIA", hint: "Uma infecção pulmonar que pode ser grave, especialmente em idosos e crianças. Existem vacinas que ajudam a prevenir. As unidades de saúde de Benevides oferecem vacina pneumocócica para os grupos de risco." },
+            { word: "HPV", hint: "Vírus do papiloma humano, transmitido sexualmente e que pode causar verrugas e diversos tipos de câncer. A vacina é a melhor forma de prevenção. As unidades de saúde de Benevides oferecem a vacina para jovens de 9 a 14 anos." },
+            { word: "HIV", hint: "Vírus da Imunodeficiência Humana. A prevenção é a melhor estratégia. As unidades de saúde de Benevides oferecem testes rápidos e orientações sobre a prevenção do HIV." },
+            { word: "HEPATITEB", hint: "Doença do fígado que tem vacina como principal forma de prevenção. É transmitida pelo sangue e fluidos corporais. A vacinação é essencial para a saúde pública. As unidades de saúde de Benevides oferecem esta vacina gratuitamente." },
+            { word: "SISTEMARESPIRATORIO", hint: "Conjunto de órgãos que permite a respiração. É afetado por doenças como a tuberculose e o tabagismo. A proteção da saúde respiratória é uma prioridade nas unidades de saúde de Benevides." },
+            { word: "SISTEMACARDIOVASCULAR", hint: "Conjunto de órgãos que permite a circulação do sangue. Afetado por doenças como hipertensão. O cuidado com este sistema é fundamental e as unidades de saúde de Benevides estão equipadas para o atendimento." },
+            { word: "SISTEMANEUROLOGICO", hint: "Conjunto de nervos e cérebro. É afetado por doenças como a hanseníase e o diabetes descompensado. A proteção deste sistema é fundamental. As unidades de saúde de Benevides estão equipadas para o atendimento." },
+            { word: "SAUDECOLETIVA", hint: "O ramo da saúde que se preocupa com a saúde da população como um todo, focando na prevenção e educação. Os programas das unidades de saúde de Benevides são um exemplo disso." },
+            { word: "DIAGNOSTICOTARDIO", hint: "O atraso na identificação de uma doença, o que pode agravar o quadro e dificultar o tratamento. A busca por atendimento nas unidades de saúde de Benevides evita isso." },
+            { word: "PREDIABETES", hint: "Condição em que os níveis de glicose no sangue estão mais altos que o normal, mas ainda não chegam a ser diabetes. É um alerta para mudar o estilo de vida. As unidades de saúde de Benevides podem te ajudar a reverter este quadro." },
+            { word: "ACIDOSI", hint: "Uma condição grave de acidez elevada no sangue, uma complicação séria do diabetes descontrolado. O controle da glicemia evita este quadro. As unidades de saúde de Benevides oferecem acompanhamento." },
+            { word: "CETOGENICA", hint: "Um tipo de dieta com baixo teor de carboidratos, às vezes usada para gerenciar o diabetes. A orientação de um nutricionista é fundamental. As unidades de saúde de Benevides oferecem este serviço." },
+            { word: "IMUNIZACAO", hint: "Sinônimo de vacinação. É o processo de tornar uma pessoa imune a uma doença. A imunização é um direito e um dever. As unidades de saúde de Benevides estão preparadas para a sua imunização." },
+            { word: "HANSENIANO", hint: "Pessoa que tem hanseníase. O termo pejorativo 'leproso' não deve ser utilizado. O respeito e o tratamento adequado são fundamentais. As unidades de saúde de Benevides oferecem o tratamento e o suporte necessários." },
+            { word: "BACILO", hint: "O nome da bactéria que causa a tuberculose. O tratamento com antibióticos é essencial para eliminar o bacilo. As unidades de saúde de Benevides oferecem o tratamento completo para a tuberculose." },
+            { word: "PAREDE", hint: "A força que o sangue exerce contra as paredes das artérias. É o principal termo em hipertensão arterial." },
+            { word: "MONITORAMENTO", hint: "Acompanhamento regular dos níveis de glicose ou pressão arterial. Nas unidades de saúde de Benevides, você encontra os equipamentos e o suporte para o monitoramento." },
+            { word: "TRATAMENTOFUNDAMENTAL", hint: "Seguir o tratamento à risca é fundamental para o sucesso. As unidades de saúde de Benevides orientam sobre a importância de tomar os medicamentos corretamente." },
+            { word: "PREVENÇAO", hint: "Melhor do que tratar, é evitar. As unidades de saúde de Benevides realizam campanhas de prevenção de diversas doenças." },
+            { word: "CONSCIENTIZAÇAO", hint: "Ato de tornar as pessoas cientes de um problema de saúde. O jogo da forca é um exemplo de conscientização. As unidades de saúde de Benevides promovem diversas campanhas de conscientização." },
+            { word: "ESTILODEVIDA", hint: "O conjunto de hábitos e comportamentos que influenciam a sua saúde. Um estilo de vida saudável é a base para a prevenção. As unidades de saúde de Benevides podem te ajudar a ter um estilo de vida mais saudável." },
+            { word: "NUTRICAO", hint: "A ciência que estuda os alimentos e o seu impacto na saúde. A nutrição adequada é essencial para o controle de doenças crônicas. As unidades de saúde de Benevides contam com profissionais de nutrição para te orientar." },
+            { word: "IMUNIZAR", hint: "O ato de vacinar-se. É a principal ferramenta da saúde pública para evitar doenças. As unidades de saúde de Benevides estão prontas para te imunizar." },
+            { word: "ADOLESCENCIA", hint: "Uma fase da vida em que os cuidados com a saúde são importantes, incluindo o calendário de vacinação. As unidades de saúde de Benevides atendem a todas as idades, incluindo adolescentes." },
+            { word: "IDOSO", hint: "A população idosa tem necessidades de saúde específicas, incluindo vacinas e o controle de doenças crônicas. As unidades de saúde de Benevides oferecem atendimento especializado para a saúde do idoso." },
+            { word: "SAUDEMENTAL", hint: "Um aspecto fundamental da saúde, que muitas vezes é negligenciado. O estresse e a ansiedade podem afetar a saúde física. As unidades de saúde de Benevides oferecem atendimento em saúde mental." },
+            { word: "CONTROLE", hint: "O ato de monitorar e manter uma doença em um nível aceitável, como o controle da glicemia e da pressão arterial. As unidades de saúde de Benevides são parceiras no seu controle." },
+            { word: "SINTOMAS", hint: "Sinais que indicam a presença de uma doença. Ignorar os sintomas pode atrasar o diagnóstico. Em caso de qualquer sintoma, procure uma unidade de saúde de Benevides." },
+            { word: "COMPLICACOES", hint: "Problemas de saúde adicionais que podem surgir de doenças crônicas não controladas. O tratamento adequado e contínuo evita complicações. As unidades de saúde de Benevides trabalham na prevenção de complicações." },
+            { word: "HOSPITAL", hint: "Local onde se busca atendimento de emergência, mas o cuidado primário nas unidades de saúde de Benevides evita a necessidade de internações." },
+            { word: "REABILITACAO", hint: "Processo de ajudar uma pessoa a recuperar a saúde e a capacidade funcional após uma doença ou lesão. As unidades de saúde de Benevides oferecem serviços de reabilitação." },
+            { word: "NUTRICIONISTA", hint: "Profissional de saúde que te ajuda a planejar uma dieta equilibrada. Uma alimentação saudável é a base para a prevenção de doenças crônicas. As unidades de saúde de Benevides contam com profissionais de nutrição para te orientar." },
+            { word: "FISIOTERAPIA", hint: "Tratamento para recuperar a função e o movimento. Pode ser importante na reabilitação de diversas doenças. As unidades de saúde de Benevides podem encaminhar para a fisioterapia." },
+            { word: "EDUCADORFISICO", hint: "Profissional que te orienta sobre a prática de exercícios. A atividade física é essencial para a prevenção e o controle de doenças crônicas. As unidades de saúde de Benevides podem te ajudar a encontrar um." },
+            { word: "ENFERMEIRO", hint: "Profissional que te orienta sobre o uso de medicamentos, faz a triagem e te educa sobre a sua doença. A enfermagem é fundamental para o atendimento nas unidades de saúde de Benevides." },
+            { word: "MEDICO", hint: "O profissional que faz o diagnóstico e prescreve o tratamento. O acompanhamento médico é fundamental para o controle de doenças crônicas. As unidades de saúde de Benevides oferecem atendimento médico." },
+            { word: "GRUPO", hint: "Reuniões de apoio para pessoas com as mesmas condições de saúde. É um espaço de troca e aprendizado. As unidades de saúde de Benevides podem ter grupos de apoio para diabetes e hipertensão." },
+            { word: "COMPROMISSO", hint: "O seu comprometimento com o tratamento e a prevenção é a chave para uma vida longa e saudável. As unidades de saúde de Benevides são suas parceiras neste compromisso." },
+            { word: "SAUDAVEL", hint: "Que promove a saúde. Um estilo de vida saudável inclui uma boa alimentação, exercícios, vacinas e visitas regulares à unidade de saúde de Benevides." },
+            { word: "PULMAO", hint: "Órgão vital do sistema respiratório, principal alvo de doenças como a tuberculose e os danos do tabagismo. O cuidado com os pulmões é essencial, e as unidades de saúde de Benevides estão equipadas para o diagnóstico e tratamento de doenças respiratórias." },
+            { word: "CORACAO", hint: "Órgão vital do sistema cardiovascular, principal alvo da hipertensão e do diabetes. O cuidado com o coração é essencial, e as unidades de saúde de Benevides estão equipadas para o monitoramento e o atendimento cardiológico." },
+            { word: "FIGADO", hint: "Órgão que desempenha muitas funções, incluindo o armazenamento de glicose e a filtragem de toxinas. É afetado por doenças como a hepatite. O cuidado com o fígado é essencial, e as unidades de saúde de Benevides estão equipadas para o diagnóstico e tratamento de doenças hepáticas." },
+            { word: "BACO", hint: "Parte do sistema imunológico. As vacinas ajudam o baço e outros órgãos a funcionar melhor para proteger o corpo. As unidades de saúde de Benevides estão equipadas para o atendimento." },
+            { word: "INTESTINO", hint: "Órgão fundamental para a digestão e absorção de nutrientes. Uma dieta saudável é essencial para a saúde intestinal. As unidades de saúde de Benevides podem te ajudar a ter uma dieta mais saudável." },
+            { word: "RIM", hint: "Órgão que filtra o sangue e produz hormônios que controlam a pressão arterial. É afetado por doenças como a hipertensão e o diabetes. O cuidado com os rins é fundamental, e as unidades de saúde de Benevides estão equipadas para o diagnóstico e tratamento de doenças renais." },
+            { word: "PANCREAS", hint: "Órgão que produz insulina. O pâncreas é o órgão afetado no diabetes. O cuidado com o pâncreas é essencial. As unidades de saúde de Benevides estão equipadas para o diagnóstico e tratamento do diabetes." },
+            { word: "NERVO", hint: "As células nervosas são afetadas na hanseníase e em complicações do diabetes. A proteção dos nervos é fundamental para a saúde. As unidades de saúde de Benevides estão equipadas para o atendimento." },
+            { word: "PELE", hint: "O maior órgão do corpo, afetado por doenças como a hanseníase. A observação de manchas e alterações na pele é fundamental para o diagnóstico. As unidades de saúde de Benevides estão equipadas para o atendimento." },
+            { word: "OLHO", hint: "Órgão da visão, que pode ser afetado por complicações do diabetes e da hipertensão. O cuidado com a visão é essencial. As unidades de saúde de Benevides estão equipadas para o atendimento e a prevenção." },
+            { word: "APENDICITE", hint: "Inflamação do apêndice, que requer cirurgia. A cirurgia é uma forma de tratamento. As unidades de saúde de Benevides podem te orientar e encaminhar para o atendimento necessário." },
+            { word: "AMIDALITE", hint: "Inflamação das amígdalas, que pode ser causada por vírus ou bactérias. É importante um diagnóstico e tratamento correto. As unidades de saúde de Benevides estão equipadas para o atendimento." },
+            { word: "BRONQUITE", hint: "Inflamação dos brônquios, que causa tosse. O diagnóstico e tratamento correto evitam complicações. As unidades de saúde de Benevides estão equipadas para o atendimento." },
+            { word: "COLITE", hint: "Inflamação do cólon, que causa dor abdominal e diarreia. O diagnóstico e tratamento correto são importantes. As unidades de saúde de Benevides estão equipadas para o atendimento." },
+            { word: "GASTRITE", hint: "Inflamação do estômago, que causa dor e queimação. O diagnóstico e tratamento correto são importantes. As unidades de saúde de Benevides estão equipadas para o atendimento." },
+            { word: "HEMORROIDA", hint: "Veias inchadas e inflamadas no reto. O tratamento e a prevenção são importantes. As unidades de saúde de Benevides estão equipadas para o atendimento." },
+            { word: "OSTEOPOROSE", hint: "Doença que causa a perda de massa óssea. A prevenção é a melhor estratégia. As unidades de saúde de Benevides podem te orientar sobre a prevenção e o tratamento." },
+            { word: "ARTRITE", hint: "Inflamação das articulações, que causa dor e inchaço. O tratamento é importante. As unidades de saúde de Benevides estão equipadas para o atendimento." },
+            { word: "PARKINSON", hint: "Doença neurológica que causa tremores e rigidez. O diagnóstico e o tratamento precoce são importantes. As unidades de saúde de Benevides estão equipadas para o atendimento." },
+            { word: "ALZHEIMER", hint: "Doença neurológica que causa perda de memória. O diagnóstico e o tratamento precoce são importantes. As unidades de saúde de Benevides estão equipadas para o atendimento." },
+            { word: "ESCLEROSE", hint: "Doença neurológica que afeta a comunicação entre o cérebro e o corpo. O diagnóstico e o tratamento precoce são importantes. As unidades de saúde de Benevides estão equipadas para o atendimento." }
+        ];
+
+        const trivia = [
+            "O diabetes não é causado por comer muito açúcar, mas a dieta rica em açúcar pode contribuir para o ganho de peso e o desenvolvimento da doença.",
+            "As vacinas são uma das maiores conquistas da saúde pública, elas salvam milhões de vidas por ano! As unidades de saúde de Benevides estão equipadas para te atender.",
+            "A vacinação não protege só você, mas também toda a comunidade, formando a 'imunidade de rebanho'. As unidades de saúde de Benevides estão prontas para te receber.",
+            "A hipertensão é conhecida como uma 'assassina silenciosa' porque não apresenta sintomas. Por isso, a aferição regular da pressão arterial é vital. As unidades de saúde de Benevides realizam este serviço.",
+            "Manter um peso saudável, com alimentação balanceada e exercícios, é uma das melhores formas de prevenir tanto o diabetes quanto a hipertensão. As unidades de saúde de Benevides podem orientar sobre a prática de exercícios.",
+            "A tosse persistente por mais de três semanas pode ser um sintoma de tuberculose. Procure uma unidade de saúde de Benevides para fazer o exame, pois o tratamento é gratuito e cura.",
+            "Hanseníase é uma doença crônica, mas é totalmente curável se o tratamento for feito no início. Se notar manchas dormentes na pele, procure as unidades de saúde de Benevides para o diagnóstico.",
+            "O tabagismo causa diversos tipos de câncer e doenças respiratórias. Parar de fumar é a melhor decisão para sua saúde. As unidades de saúde de Benevides oferecem apoio para a cessação do tabagismo.",
+            "Vacinas para adultos e idosos são tão importantes quanto as de crianças. Verifique seu calendário de vacinação e agende seu reforço. As unidades de saúde de Benevides estão equipadas para te atender.",
+            "As unidades de saúde de Benevides estão equipadas com profissionais e infraestrutura para te ajudar a manter o seu calendário de vacinação em dia e tirar todas as suas dúvidas.",
+            "A prática de exercícios físicos regularmente ajuda a controlar a glicose e a pressão arterial, além de fortalecer o coração. Nas unidades de saúde de Benevides, você pode tirar dúvidas com os profissionais de saúde sobre a prática de exercícios.",
+            "O controle do estresse é essencial para a saúde, pois o estresse crônico pode elevar a pressão arterial. As unidades de saúde de Benevides oferecem programas para o bem-estar da comunidade.",
+            "A diabetes tipo 1 é uma doença autoimune, enquanto o tipo 2 está mais relacionado ao estilo de vida e genética. Ambas as condições requerem acompanhamento profissional. As unidades de saúde de Benevides estão prontas para te atender.",
+            "O SUS (Sistema Único de Saúde) é a base da saúde pública no Brasil, e as unidades de saúde de Benevides fazem parte deste sistema, garantindo atendimento gratuito e de qualidade para todos.",
+            "A Hanseníase é curável! O tratamento é gratuito e oferecido nas unidades de saúde de Benevides, com acompanhamento de profissionais capacitados.",
+            "A Hanseníase é curável! O tratamento é gratuito e oferecido nas unidades de saúde de Benevides, com acompanhamento de profissionais capacitados."
+        ];
+        
+        // DOM Elements
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const startButton = document.getElementById('start-button');
+        const backButton = document.getElementById('back-button');
+        const playAgainButton = document.getElementById('play-again-button');
+        const nextPhaseButton = document.getElementById('next-phase-button');
+        const wordDisplay = document.getElementById('word-display');
+        const hintDisplay = document.getElementById('hint-display');
+        const keyboard = document.getElementById('keyboard');
+        const gameMessage = document.getElementById('game-message');
+        const hangmanSVG = document.getElementById('hangman-svg');
+        const heartAnim = document.getElementById('heart-anim');
+        const hangmanParts = ['hangman-head', 'hangman-body', 'hangman-arm-left', 'hangman-arm-right', 'hangman-leg-left', 'hangman-leg-right'].map(id => document.getElementById(id));
+        const currentScoreDisplay = document.getElementById('current-score-display');
+        const highScoreDisplay = document.getElementById('high-score-display');
+        const usedLettersContainer = document.getElementById('used-letters-container');
+        const usedLettersDisplay = document.getElementById('used-letters-display');
+        const triviaDisplay = document.getElementById('trivia-display');
+
+        // Game State
+        let wordToGuess = "";
+        let guessedLetters = [];
+        let wrongGuesses = 0;
+        const maxWrongGuesses = 6;
+        let currentScore = 0;
+        let highScore = localStorage.getItem('hangmanHighScore') || 0;
+
+        // Function to update the score displays
+        function updateScoreDisplays() {
+            currentScoreDisplay.textContent = `Pontuação: ${currentScore}`;
+            highScoreDisplay.textContent = `Melhor Pontuação: ${highScore}`;
+        }
+
+        // Function to create the keyboard buttons
+        function createKeyboard() {
+            keyboard.innerHTML = '';
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÇ';
+            letters.split('').forEach(letter => {
+                const button = document.createElement('button');
+                button.textContent = letter;
+                button.classList.add('btn-letter', 'shadow-md', 'hover:shadow-lg', 'font-bold');
+                button.setAttribute('data-letter', letter);
+                button.addEventListener('click', () => handleGuess(letter));
+                keyboard.appendChild(button);
+            });
+        }
+        
+        // Function to update the displayed word, now handling spaces
+        function updateWordDisplay() {
+            wordDisplay.innerHTML = '';
+            wordToGuess.split('').forEach(char => {
+                const span = document.createElement('span');
+                if (char === ' ') {
+                    span.textContent = ' ';
+                    span.classList.add('word-space'); // Class to define spacing between words
+                } else {
+                    span.textContent = guessedLetters.includes(char) ? char : '_';
+                    span.classList.add('word-letter');
+                }
+                wordDisplay.appendChild(span);
+            });
+        }
+        
+        // Function to update the hangman drawing
+        function updateHangman() {
+            hangmanParts.forEach((part, index) => {
+                if (index < wrongGuesses) {
+                    part.classList.remove('hidden');
+                } else {
+                    part.classList.add('hidden');
+                }
+            });
+        }
+
+        // Function to update used letters display
+        function updateUsedLettersDisplay() {
+            usedLettersDisplay.innerHTML = '';
+            const used = [...new Set(guessedLetters)].sort();
+            if (used.length > 0) {
+                usedLettersContainer.classList.remove('hidden');
+            } else {
+                usedLettersContainer.classList.add('hidden');
+            }
+            used.forEach(letter => {
+                const span = document.createElement('span');
+                span.textContent = letter;
+                span.classList.add('px-2', 'py-1', 'bg-gray-200', 'rounded-md', 'border', 'border-gray-300');
+                usedLettersDisplay.appendChild(span);
+            });
+        }
+        
+        // Handle a letter guess
+        function handleGuess(letter) {
+            if (guessedLetters.includes(letter)) return;
+            
+            guessedLetters.push(letter);
+            const button = document.querySelector(`[data-letter="${letter}"]`);
+            button.disabled = true;
+
+            updateUsedLettersDisplay();
+
+            if (wordToGuess.includes(letter)) {
+                correctSynth.triggerAttackRelease("C5", "8n");
+                updateWordDisplay();
+                // Animate heart for correct guess
+                heartAnim.classList.remove('heart-shake');
+                heartAnim.classList.add('heart-jump');
+                setTimeout(() => heartAnim.classList.remove('heart-jump'), 500);
+                checkWin();
+            } else {
+                wrongSynth.triggerAttackRelease("C2", "8n");
+                wrongGuesses++;
+                updateHangman();
+                // Animate heart for wrong guess
+                heartAnim.classList.remove('heart-jump');
+                heartAnim.classList.add('heart-shake');
+                setTimeout(() => heartAnim.classList.remove('heart-shake'), 500);
+                checkLose();
+            }
+        }
+
+        // Check for win condition
+        function checkWin() {
+            const currentWord = wordDisplay.textContent.replace(/ /g, '');
+            const originalWord = wordToGuess.replace(/ /g, '');
+            if (!currentWord.includes('_')) {
+                gameMessage.textContent = `Parabéns, você acertou! A palavra era: ${wordToGuess}`;
+                gameMessage.classList.add('game-message-win');
+                winSynth.triggerAttackRelease(["C4", "E4", "G4"], "2n");
+                disableAllButtons();
+                nextPhaseButton.classList.remove('hidden');
+                
+                // Update score
+                currentScore += 5;
+                if (currentScore > highScore) {
+                    highScore = currentScore;
+                    localStorage.setItem('hangmanHighScore', highScore);
+                }
+                updateScoreDisplays();
+            }
+        }
+
+        // Check for lose condition
+        function checkLose() {
+            if (wrongGuesses >= maxWrongGuesses) {
+                gameMessage.textContent = `Fim de jogo! A palavra era: ${wordToGuess}`;
+                gameMessage.classList.add('game-message-lose');
+                disableAllButtons();
+                playAgainButton.classList.remove('hidden');
+                // Reset current score on loss
+                currentScore = 0;
+                updateScoreDisplays();
+            }
+        }
+        
+        // Disable all letter buttons
+        function disableAllButtons() {
+            const buttons = keyboard.querySelectorAll('.btn-letter');
+            buttons.forEach(button => button.disabled = true);
+        }
+
+        // Main game setup function
+        function startGame() {
+            startScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            
+            const randomWordObj = words[Math.floor(Math.random() * words.length)];
+            wordToGuess = randomWordObj.word;
+            
+            guessedLetters = [];
+            wrongGuesses = 0;
+            gameMessage.textContent = '';
+            gameMessage.classList.remove('game-message-win', 'game-message-lose');
+            playAgainButton.classList.add('hidden');
+            nextPhaseButton.classList.add('hidden');
+            
+            hintDisplay.textContent = `Dica: ${randomWordObj.hint}`;
+            triviaDisplay.textContent = trivia[Math.floor(Math.random() * trivia.length)];
+
+            createKeyboard();
+            updateWordDisplay();
+            updateHangman();
+            updateUsedLettersDisplay();
+            updateScoreDisplays();
+        }
+
+        // Reset and start new game
+        function resetGame() {
+            currentScore = 0;
+            startGame();
+        }
+
+        // Go back to the main screen
+        function goBackToStartScreen() {
+            gameScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        }
+
+        // Event listeners
+        startButton.addEventListener('click', startGame);
+        playAgainButton.addEventListener('click', resetGame);
+        nextPhaseButton.addEventListener('click', startGame);
+        backButton.addEventListener('click', goBackToStartScreen);
+        
+        // Initial setup
+        window.onload = function() {
+            updateScoreDisplays();
+        };
+
+    </script>
+</body>
+</html>
